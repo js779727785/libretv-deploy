@@ -1,0 +1,38 @@
+[
+  {
+    "name": "咪咕源 · lemonTV（实时更新）",
+    "url": "https://gh-proxy.org/https://github.com/jia070310/lemonTV/blob/main/iptv-fe.m3u"
+  },
+  {
+    "name": "国内电视 · IPTV-org",
+    "url": "https://iptv-org.github.io/iptv/countries/cn.m3u"
+  },
+  {
+    "name": "港澳台及海外 · YueChan",
+    "url": "https://raw.githubusercontent.com/YueChan/Live/main/GNTV.m3u"
+  },
+  {
+    "name": "★4K专区 (3台·ffmpeg实测3840x2160)",
+    "url": "https://gist.githubusercontent.com/yifanwang-yet/c2c9263066c0c5d20f50ce9b31d40e7e/raw/libretv-4k.m3u"
+  },
+  {
+    "name": "zbds IPTV4 (521台·带台标EPG)",
+    "url": "https://live.zbds.top/tv/iptv4.m3u"
+  },
+  {
+    "name": "vbskycn IPTV4 (6小时自动更新)",
+    "url": "https://gh-proxy.com/raw.githubusercontent.com/vbskycn/iptv/refs/heads/master/tv/iptv4.m3u"
+  },
+  {
+    "name": "iptv-org 中国大陆 (507台·含4K条目)",
+    "url": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/cn.m3u"
+  },
+  {
+    "name": "aptv 综合源 (含卫视4K条目)",
+    "url": "https://raw.githubusercontent.com/Kimentanm/aptv/master/m3u/iptv.m3u"
+  },
+  {
+    "name": "YanG 综合源 (123台)",
+    "url": "https://raw.githubusercontent.com/YanG-1989/m3u/main/Gather.m3u"
+  }
+]

@@ -1,0 +1,5 @@
+.DS_Store
+*.log
+config/deploy.env
+state/*
+!state/.gitkeep
