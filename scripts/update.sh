@@ -10,17 +10,18 @@ MODE="${1:-update}"
 
 require_macos
 require_cmd git
-require_cmd node
-require_cmd npm
 require_cmd curl
 require_cmd jq
+
+NODE_BIN="$(resolve_node_bin)"
+[ -x "$(dirname "$NODE_BIN")/npm" ] || die "未找到 npm（应与 Node 同目录）: $(dirname "$NODE_BIN")/npm"
 
 [ -d "$LIBRETV_INSTALL_DIR/.git" ] || die "未找到 LibreTV 仓库: $LIBRETV_INSTALL_DIR"
 [ -f "$LIBRETV_INSTALL_DIR/.env.local" ] || die "缺少配置文件: $LIBRETV_INSTALL_DIR/.env.local"
 [ -f "$PLIST" ] || die "缺少 LaunchAgent: $PLIST"
 
 OLD_COMMIT="$(git -C "$LIBRETV_INSTALL_DIR" rev-parse HEAD)"
-OLD_VERSION="$(node -p "require('$LIBRETV_INSTALL_DIR/package.json').version")"
+OLD_VERSION="$("$NODE_BIN" -p "require('$LIBRETV_INSTALL_DIR/package.json').version")"
 
 say "查询 GitHub 最新正式版本"
 LATEST_TAG="$(latest_release_tag)"
@@ -70,8 +71,8 @@ rollback() {
   say "更新失败，开始回滚到 $OLD_VERSION ($OLD_COMMIT)"
   service_stop || true
   git -C "$LIBRETV_INSTALL_DIR" checkout --detach "$OLD_COMMIT"
-  (cd "$LIBRETV_INSTALL_DIR" && npm ci --no-audit --no-fund)
-  (cd "$LIBRETV_INSTALL_DIR" && npm run build)
+  (cd "$LIBRETV_INSTALL_DIR" && run_npm "$NODE_BIN" ci --no-audit --no-fund)
+  (cd "$LIBRETV_INSTALL_DIR" && run_npm "$NODE_BIN" run build)
   service_start || return 1
   "$ROOT/scripts/health-check.sh" \
     --expect-sources "$BASELINE_SOURCES" \
@@ -86,12 +87,12 @@ git -C "$LIBRETV_INSTALL_DIR" checkout --detach "$LATEST_TAG"
 say "停止服务并安装依赖"
 service_stop || die "无法停止旧服务"
 
-if ! (cd "$LIBRETV_INSTALL_DIR" && npm ci --no-audit --no-fund); then
+if ! (cd "$LIBRETV_INSTALL_DIR" && run_npm "$NODE_BIN" ci --no-audit --no-fund); then
   rollback || true
   die "依赖安装失败，已尝试回滚"
 fi
 
-if ! (cd "$LIBRETV_INSTALL_DIR" && npm run build); then
+if ! (cd "$LIBRETV_INSTALL_DIR" && run_npm "$NODE_BIN" run build); then
   rollback || true
   die "构建失败，已尝试回滚"
 fi

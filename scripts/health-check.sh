@@ -23,8 +23,24 @@ done
 LAN_IP="$(lan_ip)"
 [ -n "$LAN_IP" ] || die "未获取到局域网 IP"
 
+SERVICE_NODE="$(plist_node_bin)"
+SERVICE_NODE_VERSION=""
+if [ -n "$SERVICE_NODE" ]; then
+  SERVICE_NODE_VERSION="$(node_bin_version "$SERVICE_NODE")"
+fi
+
 wait_for_http "$BASE_URL/" || die "本机地址无法访问"
-wait_for_http "http://$LAN_IP:$LIBRETV_PORT/" || die "局域网地址无法访问"
+if ! wait_for_http "http://$LAN_IP:$LIBRETV_PORT/"; then
+  echo "排查提示：" >&2
+  echo "  1) 服务 Node：${SERVICE_NODE_VERSION:-未知} ${SERVICE_NODE:-}（模式 $(node_mode)）" >&2
+  if node_bin_risky "${SERVICE_NODE:-/nonexistent}"; then
+    echo "     Node ${SERVICE_NODE_VERSION} 在 macOS 上会丢弃局域网连接，执行 ./scripts/node-mode.sh managed 切换到 Node $LIBRETV_NODE_MANAGED_VERSION" >&2
+  else
+    echo "     可尝试 ./scripts/node-mode.sh managed 切换到受管 Node $LIBRETV_NODE_MANAGED_VERSION" >&2
+  fi
+  echo "  2) 系统设置 -> 网络 -> 防火墙，确认允许 node 接收入站连接。" >&2
+  die "局域网地址无法访问: http://$LAN_IP:$LIBRETV_PORT/"
+fi
 
 STATUS_JSON="$(curl -fsS --max-time 10 "$BASE_URL/api/status")"
 SOURCES="$(printf '%s' "$STATUS_JSON" | jq -r '.defaultSources | length')"
@@ -34,10 +50,10 @@ VERSION="$(printf '%s' "$STATUS_JSON" | jq -r '.version')"
 if [ -z "$EXPECT_SOURCES" ]; then EXPECT_SOURCES="$SOURCES"; fi
 if [ -z "$EXPECT_LIVE" ]; then EXPECT_LIVE="$LIVE"; fi
 
-[ "$SOURCES" = "$EXPECT_SOURCES" ] || die "点播源数量变化: 期望 $EXPECT_SOURCES，实际 $SOURCES"
-[ "$LIVE" = "$EXPECT_LIVE" ] || die "直播源数量变化: 期望 $EXPECT_LIVE，实际 $LIVE"
+[ "$SOURCES" = "$EXPECT_SOURCES" ] || die "点播源数量变化: 期望 ${EXPECT_SOURCES}，实际 $SOURCES"
+[ "$LIVE" = "$EXPECT_LIVE" ] || die "直播源数量变化: 期望 ${EXPECT_LIVE}，实际 $LIVE"
 if [ -n "$EXPECT_VERSION" ] && [ "$VERSION" != "$EXPECT_VERSION" ]; then
-  die "版本不符: 期望 $EXPECT_VERSION，实际 $VERSION"
+  die "版本不符: 期望 ${EXPECT_VERSION}，实际 $VERSION"
 fi
 
 PASSWORD="$(read_password)"

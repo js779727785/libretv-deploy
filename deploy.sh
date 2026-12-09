@@ -7,13 +7,15 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 require_macos
 require_cmd git
-require_cmd node
-require_cmd npm
 require_cmd curl
 require_cmd jq
 require_cmd lsof
+require_cmd shasum
 
-[ "$(node_major)" -ge 18 ] || die "需要 Node.js 18 或更高版本"
+NODE_BIN="$(resolve_node_bin)"
+NPM_BIN="$(dirname "$NODE_BIN")/npm"
+[ -x "$NPM_BIN" ] || die "未找到 npm（应与 Node 同目录）: $NPM_BIN"
+say "使用 Node $(node_bin_version "$NODE_BIN") ($NODE_BIN)"
 [ -f "$CONFIG_DIR/default-sources.json" ] || die "缺少 config/default-sources.json"
 [ -f "$CONFIG_DIR/default-live-sources.json" ] || die "缺少 config/default-live-sources.json"
 [ -f "$ROOT/launchd/com.jingshuai.libretv.plist.template" ] || die "缺少 LaunchAgent 模板"
@@ -44,7 +46,7 @@ git -C "$LIBRETV_INSTALL_DIR" fetch origin --tags --prune
 LATEST_TAG="$(latest_release_tag)"
 [ -n "$LATEST_TAG" ] || die "无法读取 GitHub 最新 Release"
 git -C "$LIBRETV_INSTALL_DIR" checkout --detach "$LATEST_TAG"
-APP_VERSION="$(node -p "require('$LIBRETV_INSTALL_DIR/package.json').version")"
+APP_VERSION="$("$NODE_BIN" -p "require('$LIBRETV_INSTALL_DIR/package.json').version")"
 echo "部署版本: $APP_VERSION ($LATEST_TAG)"
 
 say "写入服务端配置"
@@ -66,14 +68,14 @@ else
 fi
 
 say "安装依赖"
-(cd "$LIBRETV_INSTALL_DIR" && npm ci --no-audit --no-fund)
+(cd "$LIBRETV_INSTALL_DIR" && run_npm "$NODE_BIN" ci --no-audit --no-fund)
 
 say "构建生产版本"
-(cd "$LIBRETV_INSTALL_DIR" && npm run build)
+(cd "$LIBRETV_INSTALL_DIR" && run_npm "$NODE_BIN" run build)
 
 say "写入 LaunchAgent"
 mkdir -p "$(dirname "$PLIST")"
-NODE_BIN="$(command -v node)"
+cache_node_bin "$NODE_BIN"
 NEXT_BIN="$LIBRETV_INSTALL_DIR/node_modules/next/dist/bin/next"
 [ -x "$NEXT_BIN" ] || die "未找到 Next.js 启动文件: $NEXT_BIN"
 
